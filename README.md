@@ -73,8 +73,9 @@ pm2 logs lighter-bot
 | 变量 | 说明 | 获取方式 |
 |------|------|----------|
 | `LIGHTER_API_KEY` | API Key | Lighter.xyz → Account → API Keys |
-| `LIGHTER_SECRET_KEY` | API Secret (hex) | 创建 API Key 时获取 |
-| `LIGHTER_PRIVATE_KEY` | L1 Private Key (hex) | 钱包导出 |
+| `LIGHTER_API_PRIVATE_KEY` | API Private Key (hex) | 创建 API Key 时获取 |
+| `LIGHTER_SECRET_KEY` | API Private Key 旧变量名 | 可不用；兼容旧配置 |
+| `LIGHTER_PRIVATE_KEY` | L1 钱包私钥 | 正常交易不需要填 |
 | `LIGHTER_ACCOUNT_INDEX` | 账户编号 | Lighter.xyz → Profile |
 | `LIGHTER_API_KEY_INDEX` | API Key 编号 | 创建 Key 时分配 |
 | `LIGHTER_NETWORK` | `mainnet` / `testnet` | 选择网络 |

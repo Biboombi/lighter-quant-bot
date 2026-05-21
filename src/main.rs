@@ -67,7 +67,7 @@ enum Commands {
 
     /// Start dashboard only
     Dashboard {
-        #[arg(long, default_value = "0.0.0.0")]
+        #[arg(long, default_value = "127.0.0.1")]
         host: String,
         #[arg(short, long, default_value = "2028")]
         port: u16,
@@ -128,8 +128,9 @@ async fn run_live_trading(config_path: &str) -> Result<()> {
         .context("Failed to load config")?;
 
     // Load credentials from env
-    let secret_key = std::env::var("LIGHTER_SECRET_KEY")
-        .context("LIGHTER_SECRET_KEY not set in .env")?;
+    let secret_key = std::env::var("LIGHTER_API_PRIVATE_KEY")
+        .or_else(|_| std::env::var("LIGHTER_SECRET_KEY"))
+        .context("Set LIGHTER_API_PRIVATE_KEY in .env (or legacy LIGHTER_SECRET_KEY)")?;
     let account_index: i64 = std::env::var("LIGHTER_ACCOUNT_INDEX")
         .context("LIGHTER_ACCOUNT_INDEX not set in .env")?
         .parse()
@@ -258,15 +259,15 @@ async fn run_live_trading(config_path: &str) -> Result<()> {
             (1, "BTC".to_string()),
         ],
         risk_config: serde_json::json!({
-            "max_drawdown_pct": 10.0,
-            "daily_loss_limit_pct": 5.0,
-            "max_leverage": 5.0,
-            "position_stop_loss_pct": 3.0,
-            "position_take_profit_pct": 5.0,
-            "leverage_limit": 3.0,
+            "max_drawdown_pct": 8.0,
+            "daily_loss_limit_pct": 4.0,
+            "max_leverage": 2.0,
+            "position_stop_loss_pct": 2.5,
+            "position_take_profit_pct": 4.0,
+            "leverage_limit": 1.5,
         }),
         risk_update_requested: None,
-        leverage_limit: 3.0,
+        leverage_limit: 1.5,
     }));
 
     // Restore persistent PnL data from disk
@@ -284,7 +285,9 @@ async fn run_live_trading(config_path: &str) -> Result<()> {
     }
 
     // Restore persistent risk config from disk
+    let mut loaded_persistent_risk_config = false;
     if let Some(saved) = dashboard::server::PersistentRiskConfig::load() {
+        loaded_persistent_risk_config = true;
         let mut ds = dash_state.write().await;
         info!("📂 Loaded risk config: leverage_limit={}", saved.leverage_limit);
         ds.risk_config = saved.risk_config;
@@ -293,13 +296,19 @@ async fn run_live_trading(config_path: &str) -> Result<()> {
 
     // Start dashboard server
     let dash_port = settings.get_int("dashboard.port").unwrap_or(2028) as u16;
+    let dash_host = std::env::var("DASHBOARD_HOST")
+        .ok()
+        .or_else(|| std::env::var("LIGHTER_DASHBOARD_HOST").ok())
+        .or_else(|| settings.get_string("dashboard.host").ok())
+        .unwrap_or_else(|| "127.0.0.1".to_string());
     let dash_state_clone = dash_state.clone();
+    let dash_host_for_task = dash_host.clone();
     tokio::spawn(async move {
-        if let Err(e) = dashboard::server::start_with_state("0.0.0.0", dash_port, dash_state_clone).await {
+        if let Err(e) = dashboard::server::start_with_state(&dash_host_for_task, dash_port, dash_state_clone).await {
             error!("Dashboard error: {}", e);
         }
     });
-    info!("🌐 Dashboard started on port {}", dash_port);
+    info!("🌐 Dashboard started at {}:{}", dash_host, dash_port);
 
     // Initialize risk manager (shared for periodic equity updates)
     let risk_manager = Arc::new(tokio::sync::Mutex::new(
@@ -314,7 +323,7 @@ async fn run_live_trading(config_path: &str) -> Result<()> {
     // If we loaded persistent config, apply it to risk manager
     {
         let ds = dash_state.read().await;
-        if ds.leverage_limit != 3.0 {
+        if loaded_persistent_risk_config {
             // Persistent config was loaded — apply it to risk manager
             let mut rm = risk_manager.lock().await;
             let cfg = &ds.risk_config;
@@ -339,7 +348,7 @@ async fn run_live_trading(config_path: &str) -> Result<()> {
     // Use persisted params if available, otherwise fall back to settings.yaml
     let strategy: Arc<tokio::sync::RwLock<Box<dyn strategy::Strategy>>> = {
         let ds = dash_state.read().await;
-        let has_saved_params = !ds.strategy_params.is_empty();
+        let has_saved_params = !ds.strategy_name.is_empty() && !ds.strategy_params.is_empty();
         if has_saved_params {
             let params_str = ds.strategy_params.iter()
                 .map(|(k, v)| format!("{}={}", k, v))

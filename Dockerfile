@@ -4,7 +4,7 @@
 # ═══════════════════════════════════════════════════════
 
 # ── Stage 1: Build the Rust binary ──
-FROM rust:1.83-bookworm AS builder
+FROM rust:1.88-bookworm AS builder
 
 WORKDIR /usr/src/app
 COPY Cargo.toml Cargo.lock ./
@@ -26,6 +26,7 @@ FROM debian:bookworm-slim
 
 RUN apt-get update && apt-get install -y \
     ca-certificates \
+    curl \
     libssl3 \
     && rm -rf /var/lib/apt/lists/*
 

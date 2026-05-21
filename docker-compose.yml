@@ -15,14 +15,15 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      - "2028:2028"
+      - "127.0.0.1:2028:2028"
     volumes:
       # PnL 数据持久化 (交易历史、净值曲线)
       - bot-data:/app/data
       # 可选: 挂载自定义配置
-      # - ./config/settings.yaml:/app/config/settings.yaml:ro
+      - ./config/settings.yaml:/app/config/settings.yaml:ro
     environment:
       - RUST_LOG=${RUST_LOG:-info}
+      - DASHBOARD_HOST=0.0.0.0
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:2028/api/status"]
       interval: 30s

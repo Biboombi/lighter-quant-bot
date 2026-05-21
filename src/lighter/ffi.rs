@@ -29,10 +29,10 @@ struct SignerLib {
     create_client: unsafe extern "C" fn(*mut c_char, *mut c_char, c_int, c_int, c_longlong) -> *mut c_char,
     sign_create_order: unsafe extern "C" fn(
         c_int, c_longlong, c_longlong, c_int, c_int, c_int, c_int, c_int, c_int,
-        c_longlong, c_longlong, c_int, c_int, c_longlong, c_int, c_longlong,
+        c_longlong, c_longlong, c_int, c_int, u8, c_longlong, c_int, c_longlong,
     ) -> SignedTxResponse,
-    sign_cancel_order: unsafe extern "C" fn(c_int, c_longlong, c_longlong, c_int, c_longlong) -> SignedTxResponse,
-    sign_cancel_all_orders: unsafe extern "C" fn(c_int, c_longlong, c_longlong, c_int, c_longlong) -> SignedTxResponse,
+    sign_cancel_order: unsafe extern "C" fn(c_int, c_longlong, u8, c_longlong, c_int, c_longlong) -> SignedTxResponse,
+    sign_cancel_all_orders: unsafe extern "C" fn(c_int, c_longlong, u8, c_longlong, c_int, c_longlong) -> SignedTxResponse,
     create_auth_token: unsafe extern "C" fn(c_longlong, c_int, c_longlong) -> StrOrErr,
     free_fn: unsafe extern "C" fn(*mut c_void),
     api_key_index: i32,
@@ -86,14 +86,14 @@ pub fn init(
                 .map_err(|e| LighterError::FfiError(format!("Symbol CreateClient not found: {}", e)))?;
         let sign_create_order: Symbol<unsafe extern "C" fn(
             c_int, c_longlong, c_longlong, c_int, c_int, c_int, c_int, c_int, c_int,
-            c_longlong, c_longlong, c_int, c_int, c_longlong, c_int, c_longlong,
+            c_longlong, c_longlong, c_int, c_int, u8, c_longlong, c_int, c_longlong,
         ) -> SignedTxResponse> =
             lib.get(b"SignCreateOrder")
                 .map_err(|e| LighterError::FfiError(format!("Symbol SignCreateOrder not found: {}", e)))?;
-        let sign_cancel_order: Symbol<unsafe extern "C" fn(c_int, c_longlong, c_longlong, c_int, c_longlong) -> SignedTxResponse> =
+        let sign_cancel_order: Symbol<unsafe extern "C" fn(c_int, c_longlong, u8, c_longlong, c_int, c_longlong) -> SignedTxResponse> =
             lib.get(b"SignCancelOrder")
                 .map_err(|e| LighterError::FfiError(format!("Symbol SignCancelOrder not found: {}", e)))?;
-        let sign_cancel_all_orders: Symbol<unsafe extern "C" fn(c_int, c_longlong, c_longlong, c_int, c_longlong) -> SignedTxResponse> =
+        let sign_cancel_all_orders: Symbol<unsafe extern "C" fn(c_int, c_longlong, u8, c_longlong, c_int, c_longlong) -> SignedTxResponse> =
             lib.get(b"SignCancelAllOrders")
                 .map_err(|e| LighterError::FfiError(format!("Symbol SignCancelAllOrders not found: {}", e)))?;
         let create_auth_token_fn: Symbol<unsafe extern "C" fn(c_longlong, c_int, c_longlong) -> StrOrErr> =
@@ -188,6 +188,7 @@ pub fn sign_create_order(
             no_integrator as c_longlong,
             0, // integratorTakerFee
             0, // integratorMakerFee
+            0, // skipNonce
             nonce as c_longlong,
             signer.api_key_index,
             signer.account_index as c_longlong,
@@ -219,6 +220,7 @@ pub fn sign_cancel_order(
         let resp = (signer.sign_cancel_order)(
             market_index,
             order_index as c_longlong,
+            0, // skipNonce
             nonce as c_longlong,
             signer.api_key_index,
             signer.account_index as c_longlong,
@@ -250,6 +252,7 @@ pub fn sign_cancel_all_orders(
         let resp = (signer.sign_cancel_all_orders)(
             0, // timeInForce
             0, // cancelAllTime = nil (0 means cancel now)
+            0, // skipNonce
             nonce as c_longlong,
             signer.api_key_index,
             signer.account_index as c_longlong,

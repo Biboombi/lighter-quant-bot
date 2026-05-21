@@ -19,15 +19,15 @@ trading:
   markets: [1]
 
   # Maximum number of open orders at any time
-  max_open_orders: 8
+  max_open_orders: 5
 
   # Strategy configuration
   strategies:
     grid_trading:
       enabled: true
-      grid_count: 6
-      investment_per_grid: 30
-      price_deviation: 0.016
+      grid_count: 5
+      investment_per_grid: 10
+      price_deviation: 0.010
 
     trend_following:
       enabled: false
@@ -38,23 +38,23 @@ trading:
 
   # Position management
   position:
-    max_single_trade_percent: 50
-    max_total_position_percent: 200
-    risk_per_trade_percent: 1.5
+    max_single_trade_percent: 10
+    max_total_position_percent: 80
+    risk_per_trade_percent: 1.0
 
 # Risk management
 risk:
   stop_loss:
     enabled: true
-    max_drawdown_percent: 10
-    daily_loss_limit_percent: 5
+    max_drawdown_percent: 8
+    daily_loss_limit_percent: 4
     # Per-position stop-loss/take-profit (percentage from entry)
-    position_stop_loss_percent: 3
-    position_take_profit_percent: 5
+    position_stop_loss_percent: 2.5
+    position_take_profit_percent: 4
 
   position_limit:
-    max_leverage: 5
-    max_position_size: 100
+    max_leverage: 2
+    max_position_size: 60
 
   monitoring_interval_ms: 1000
 
